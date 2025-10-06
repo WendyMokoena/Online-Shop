@@ -1,0 +1,295 @@
+// HopSkills Website - Single-file React component
+// - Built with Tailwind CSS utility classes (assumes Tailwind is available in the project)
+// - Uses functional components and hooks
+// - Replace placeholder images with your own images in /public or via URLs
+// - Replace payment / checkout integration with your preferred provider
+// - Curriculum tags (e.g., CAPS, Foundation Phase) are included for filtering
+
+import React, { useState, useMemo } from 'react';
+
+// Sample product data: replace with real product feed or CMS later
+const SAMPLE_PRODUCTS = [
+  {
+    id: 'bk-001',
+    title: "My First Busy Book: ABCs",
+    short: 'Phonics + fine motor activities — Ages 2–5',
+    price: 120.0,
+    grade: 'Pre-Primary',
+    curriculum: ['CAPS', 'Phonics'],
+    audience: ['Parents', 'Teachers'],
+    img: '/images/abc-busybook.jpg', // replace with your image
+    pages: 20,
+    level: 'Toddler',
+  },
+  {
+    id: 'bk-002',
+    title: 'HopSkills Numbers & Counting Busy Book',
+    short: 'Counting, number tracing, and games — Ages 3–6',
+    price: 150.0,
+    grade: 'Grade R',
+    curriculum: ['CAPS', 'Numeracy'],
+    audience: ['Parents', 'Teachers'],
+    img: '/images/numbers-busybook.jpg',
+    pages: 24,
+    level: 'Foundation',
+  },
+  {
+    id: 'bk-003',
+    title: 'Science Explorers: Discovery Activity Book',
+    short: 'Hands-on science tasks linked to the curriculum — Ages 6–9',
+    price: 180.0,
+    grade: 'Grade 2',
+    curriculum: ['CAPS', 'Life Skills'],
+    audience: ['Teachers'],
+    img: '/images/science-busybook.jpg',
+    pages: 30,
+    level: 'Intermediate',
+  },
+];
+
+export default function HopSkillsSite() {
+  const [products] = useState(SAMPLE_PRODUCTS);
+  const [query, setQuery] = useState('');
+  const [selectedCurriculum, setSelectedCurriculum] = useState('All');
+  const [audienceFilter, setAudienceFilter] = useState('All');
+  const [gradeFilter, setGradeFilter] = useState('All');
+  const [cart, setCart] = useState([]);
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [showCart, setShowCart] = useState(false);
+
+  const uniqueCurricula = useMemo(() => {
+    const set = new Set();
+    products.forEach((p) => p.curriculum.forEach((c) => set.add(c)));
+    return ['All', ...Array.from(set)];
+  }, [products]);
+
+  const uniqueAudiences = useMemo(() => ['All', ...Array.from(new Set(products.flatMap(p => p.audience)))], [products]);
+  const uniqueGrades = useMemo(() => ['All', ...Array.from(new Set(products.map(p => p.grade)))], [products]);
+
+  function addToCart(prod, qty = 1) {
+    setCart(prev => {
+      const found = prev.find(i => i.id === prod.id);
+      if (found) return prev.map(i => i.id === prod.id ? { ...i, qty: i.qty + qty } : i);
+      return [...prev, { ...prod, qty }];
+    });
+  }
+
+  function removeFromCart(prodId) {
+    setCart(prev => prev.filter(i => i.id !== prodId));
+  }
+
+  function updateQty(prodId, qty) {
+    if (qty <= 0) return removeFromCart(prodId);
+    setCart(prev => prev.map(i => i.id === prodId ? { ...i, qty } : i));
+  }
+
+  const filtered = products.filter(p => {
+    if (selectedCurriculum !== 'All' && !p.curriculum.includes(selectedCurriculum)) return false;
+    if (audienceFilter !== 'All' && !p.audience.includes(audienceFilter)) return false;
+    if (gradeFilter !== 'All' && p.grade !== gradeFilter) return false;
+    if (query && !(p.title.toLowerCase().includes(query.toLowerCase()) || p.short.toLowerCase().includes(query.toLowerCase()))) return false;
+    return true;
+  });
+
+  const cartTotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-white to-slate-50 text-slate-900">
+      <header className="max-w-6xl mx-auto p-6 flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-yellow-300 flex items-center justify-center text-2xl font-bold">HS</div>
+          <div>
+            <h1 className="text-2xl font-extrabold">HopSkills</h1>
+            <p className="text-sm text-slate-600">Busy books & activity books aligned with the curriculum</p>
+          </div>
+        </div>
+
+        <nav className="flex items-center gap-4">
+          <button className="text-sm" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Home</button>
+          <button className="text-sm" onClick={() => document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' })}>Catalog</button>
+          <button className="text-sm" onClick={() => document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' })}>About</button>
+          <button onClick={() => setShowCart(true)} className="bg-slate-900 text-white px-4 py-2 rounded-lg text-sm">Cart ({cart.length})</button>
+        </nav>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-6">
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center py-8">
+          <div>
+            <h2 className="text-4xl font-extrabold leading-tight">Learning made playful — books parents, teachers, and learners love</h2>
+            <p className="mt-4 text-slate-700">HopSkills creates busy books and activity books aligned to the CAPS curriculum and designed to build skills, confidence, and a love of learning. Filter by grade, curriculum area, or audience to find the perfect resource.</p>
+
+            <div className="mt-6 flex gap-3">
+              <button onClick={() => document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' })} className="bg-yellow-400 px-4 py-2 rounded-lg font-semibold">Browse Books</button>
+              <a href="#contact" className="px-4 py-2 rounded-lg border border-slate-200">Contact Us</a>
+            </div>
+
+            <div className="mt-6 text-sm text-slate-600">
+              <strong>Tip for teachers:</strong> Use the Curriculum filter to match books to lessons and learning outcomes.
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl p-6 shadow-md">
+            <h3 className="font-bold text-lg">Search catalog</h3>
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search title, description, or skill" className="mt-3 w-full p-3 border rounded-lg" />
+
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <select value={selectedCurriculum} onChange={(e) => setSelectedCurriculum(e.target.value)} className="p-2 border rounded-lg">
+                {uniqueCurricula.map(cur => <option key={cur} value={cur}>{cur}</option>)}
+              </select>
+              <select value={audienceFilter} onChange={(e) => setAudienceFilter(e.target.value)} className="p-2 border rounded-lg">
+                {uniqueAudiences.map(a => <option key={a} value={a}>{a}</option>)}
+              </select>
+              <select value={gradeFilter} onChange={(e) => setGradeFilter(e.target.value)} className="p-2 border rounded-lg col-span-2">
+                {uniqueGrades.map(g => <option key={g} value={g}>{g}</option>)}
+              </select>
+            </div>
+
+            <div className="mt-4 text-sm text-slate-600">Showing <strong>{filtered.length}</strong> result(s).</div>
+          </div>
+        </section>
+
+        <section id="catalog" className="py-8">
+          <h3 className="text-2xl font-bold">Catalog</h3>
+          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filtered.map(p => (
+              <article key={p.id} className="bg-white rounded-2xl p-4 shadow-sm flex flex-col">
+                <div className="h-44 bg-slate-100 rounded-xl flex items-center justify-center overflow-hidden">
+                  <img src={p.img} alt={p.title} className="object-cover w-full h-full" onError={(e)=>{e.currentTarget.src='/images/placeholder-book.png'}} />
+                </div>
+                <h4 className="mt-3 font-semibold">{p.title}</h4>
+                <p className="text-sm text-slate-600">{p.short}</p>
+                <div className="mt-2 flex items-center justify-between">
+                  <div className="text-sm text-slate-700">R {p.price.toFixed(2)}</div>
+                  <div className="text-xs text-slate-500">{p.level} • {p.grade}</div>
+                </div>
+
+                <div className="mt-3 flex gap-2">
+                  <button onClick={() => setSelectedProduct(p)} className="flex-1 bg-transparent border border-slate-200 px-3 py-2 rounded-lg text-sm">View</button>
+                  <button onClick={() => addToCart(p)} className="bg-slate-900 text-white px-3 py-2 rounded-lg text-sm">Add</button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section id="about" className="py-8">
+          <h3 className="text-2xl font-bold">About HopSkills</h3>
+          <div className="mt-4 text-slate-700">
+            <p>HopSkills creates curriculum-aligned busy books and activity workbooks to help children practise literacy, numeracy and thinking skills through play. Our books are designed for classroom use and home learning — perfect for teachers, parents, and caregivers.</p>
+            <ul className="mt-3 list-disc pl-5 text-slate-600">
+              <li>Aligned with CAPS learning outcomes where applicable</li>
+              <li>Clear teacher notes and suggested activities</li>
+              <li>Durable layouts for printing and classroom use</li>
+            </ul>
+          </div>
+        </section>
+
+        <section id="contact" className="py-8">
+          <h3 className="text-2xl font-bold">Contact & Orders</h3>
+          <p className="mt-2 text-slate-700">Have images, logos, or a school order? Send us a message and we’ll help you place bulk orders and provide sample lesson plans.</p>
+          <form className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
+            <input placeholder="Full name" className="p-3 border rounded-lg" />
+            <input placeholder="Email" className="p-3 border rounded-lg" />
+            <input placeholder="Phone (optional)" className="p-3 border rounded-lg" />
+            <textarea placeholder="Your message (e.g., I want a school pack for 30 learners)" className="p-3 border rounded-lg col-span-2" rows={4} />
+            <button type="button" className="col-span-2 bg-yellow-400 px-4 py-2 rounded-lg">Send message</button>
+          </form>
+        </section>
+      </main>
+
+      <footer className="mt-12 bg-slate-900 text-white py-8">
+        <div className="max-w-6xl mx-auto px-6 grid md:grid-cols-3 gap-6">
+          <div>
+            <h4 className="font-bold text-lg">HopSkills</h4>
+            <p className="text-sm text-slate-300 mt-2">Busy books & activity books that match the curriculum. Designed for joyful learning.</p>
+          </div>
+
+          <div>
+            <h5 className="font-semibold">Quick links</h5>
+            <ul className="mt-2 text-sm text-slate-300">
+              <li>Catalog</li>
+              <li>About</li>
+              <li>Contact</li>
+            </ul>
+          </div>
+
+          <div>
+            <h5 className="font-semibold">Follow us</h5>
+            <div className="mt-2 text-sm text-slate-300">Instagram • Facebook • LinkedIn</div>
+          </div>
+        </div>
+        <div className="mt-6 text-center text-slate-400 text-sm">© {new Date().getFullYear()} HopSkills — Made with ♥</div>
+      </footer>
+
+      {/* Product modal */}
+      {selectedProduct && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="bg-white rounded-2xl max-w-3xl w-full p-6">
+            <div className="flex justify-between items-start">
+              <h4 className="text-xl font-bold">{selectedProduct.title}</h4>
+              <button onClick={() => setSelectedProduct(null)} className="text-slate-500">Close</button>
+            </div>
+            <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="md:col-span-1 h-40 bg-slate-100 rounded-xl overflow-hidden">
+                <img src={selectedProduct.img} alt={selectedProduct.title} className="w-full h-full object-cover" onError={(e)=>{e.currentTarget.src='/images/placeholder-book.png'}} />
+              </div>
+              <div className="md:col-span-2">
+                <p className="text-slate-700">{selectedProduct.short}</p>
+                <ul className="mt-3 text-sm text-slate-600 list-disc pl-5">
+                  <li>Pages: {selectedProduct.pages}</li>
+                  <li>Grade: {selectedProduct.grade}</li>
+                  <li>Curriculum: {selectedProduct.curriculum.join(', ')}</li>
+                </ul>
+
+                <div className="mt-4 flex items-center gap-3">
+                  <div className="text-2xl font-bold">R {selectedProduct.price.toFixed(2)}</div>
+                  <button onClick={() => { addToCart(selectedProduct); setSelectedProduct(null); }} className="bg-slate-900 text-white px-4 py-2 rounded-lg">Add to cart</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Cart drawer */}
+      {showCart && (
+        <div className="fixed right-0 top-0 h-full w-full md:w-96 z-50 bg-white shadow-lg p-6">
+          <div className="flex justify-between items-center">
+            <h4 className="font-bold">Your cart</h4>
+            <button onClick={() => setShowCart(false)} className="text-slate-500">Close</button>
+          </div>
+
+          <div className="mt-4 space-y-4">
+            {cart.length === 0 && <div className="text-slate-600">Your cart is empty.</div>}
+            {cart.map(i => (
+              <div key={i.id} className="flex items-center gap-3">
+                <div className="w-14 h-14 bg-slate-100 rounded overflow-hidden">
+                  <img src={i.img} alt={i.title} className="w-full h-full object-cover" onError={(e)=>{e.currentTarget.src='/images/placeholder-book.png'}} />
+                </div>
+                <div className="flex-1">
+                  <div className="font-semibold">{i.title}</div>
+                  <div className="text-sm text-slate-600">R {i.price.toFixed(2)}</div>
+                  <div className="mt-1 flex items-center gap-2">
+                    <button onClick={() => updateQty(i.id, i.qty - 1)} className="px-2 py-1 border rounded">-</button>
+                    <div className="px-3">{i.qty}</div>
+                    <button onClick={() => updateQty(i.id, i.qty + 1)} className="px-2 py-1 border rounded">+</button>
+                    <button onClick={() => removeFromCart(i.id)} className="ml-2 text-sm text-rose-600">Remove</button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-6">
+            <div className="flex justify-between items-center text-lg font-semibold">Subtotal <span>R {cartTotal.toFixed(2)}</span></div>
+            <p className="text-sm text-slate-500 mt-2">Shipping & taxes calculated at checkout.</p>
+            <div className="mt-4 flex gap-2">
+              <button className="flex-1 bg-yellow-400 px-4 py-2 rounded-lg">Checkout</button>
+              <button onClick={() => setCart([])} className="px-4 py-2 rounded-lg border">Clear</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
